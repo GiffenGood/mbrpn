@@ -4,7 +4,7 @@ self.importScripts('./service-worker-assets.js');
 
 const cachePrefix = 'mbrpn-';
 const cacheName = cachePrefix + self.assetsManifest.version;
-const include = [/\.html$/, /\.js$/, /\.wasm$/, /\.css$/, /\.png$/, /\.dat$/];
+const include = [/\.html$/, /\.js$/, /\.wasm$/, /\.css$/, /\.png$/, /\.dat$/, /\.webmanifest$/];
 const exclude = [/^service-worker\.js$/, /^404\.html$/];
 
 self.addEventListener('install', event => event.waitUntil((async () => {

@@ -46,6 +46,18 @@ under the `github.io` origin, separate from localhost.
 
 Neither applies to `dotnet run`, which always loads the current code.
 
+### Installing it as an app
+
+The site is a PWA (`wwwroot\manifest.webmanifest`), so it can be installed and then opens
+in its own window, online or not:
+
+- **Chrome or Edge on a computer** — the install icon at the right of the address bar.
+- **Android** — browser menu → *Install app* or *Add to Home screen*.
+- **iPhone or iPad** — Share → *Add to Home Screen*.
+
+The icons are drawn in `tools\icons\icon.svg`; after editing it, run
+`tools\icons\render.ps1` to remake the PNGs.
+
 ## Projects
 
 | Project | What it is |
