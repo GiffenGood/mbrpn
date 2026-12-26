@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>MB-RPN Financial Calculator</title>
+    <base href="/mbrpn/" />
+    <link href="_framework/dotnet.4tuyq21y9e.js" rel="preload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-iP0ShLL+6FmySroEgfeMHJy3Cxp852VT40jbmTFePkQ=" />
+    <style>/* ==== MB-RPN — dark-tech faceplate with a glowing display, pure CSS ==== */
+
+:root {
+    --bg-deep: #0c0f13;
+    --case: #23272e;
+    --case-edge: #2f353d;
+    --face: #1d2127;
+    --panel: #1a1e24;
+    --panel-border: #333a43;
+    --key-hi: #2c323a;
+    --key-lo: #252a31;
+    --key-border: #3a4149;
+    --key-text: #e8ecf1;
+    --teal: #4fd1c5;
+    --teal-dim: #37978e;
+    --violet: #b18cff;
+    --glow: #3ef0b8;
+    --lcd-bg: #0a0e0d;
+    --muted: #7d848c;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    padding: 0;
+    background: radial-gradient(ellipse at 50% 20%, #171c23, var(--bg-deep) 70%);
+    min-height: 100vh;
+    font-family: "Segoe UI", "Inter", Arial, sans-serif;
+}
+
+.app-loading {
+    color: var(--teal);
+    text-align: center;
+    padding-top: 40vh;
+    font-size: 1.1rem;
+    letter-spacing: 0.25em;
+}
+
+.page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2.5rem 1rem 2rem;
+}
+
+.calc-and-history {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.hint {
+    color: var(--muted);
+    font-size: 0.78rem;
+    max-width: 900px;
+    text-align: center;
+    line-height: 1.9;
+}
+
+.hint kbd {
+    background: #1b2027;
+    border: 1px solid #313842;
+    border-radius: 4px;
+    padding: 0.05rem 0.35rem;
+    color: #c3cad2;
+    font-size: 0.72rem;
+}
+
+/* ---- Case ---- */
+
+/* The scale box reserves exactly the scaled footprint, so shrinking the calculator
+   never leaves phantom scroll space. JS (mbrpn.fit) keeps the CSS variables current. */
+.calc-scale-box {
+    width: calc(var(--calc-w, 1010px) * var(--calc-scale, 1));
+    height: calc(var(--calc-h, 650px) * var(--calc-scale, 1));
+    position: relative;
+}
+
+.calc-scale-box .calc-body {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform: scale(var(--calc-scale, 1));
+    transform-origin: top left;
+}
+
+.calc-body {
+    background: linear-gradient(165deg, var(--case-edge), var(--case) 55%);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 16px;
+    padding: 14px 16px 12px;
+    box-shadow:
+        0 22px 60px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.calc-face {
+    background: var(--face);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    border-radius: 12px;
+    padding: 14px 18px 10px;
+}
+
+/* ---- Header band: wordmark + display ---- */
+
+.header-band {
+    display: flex;
+    align-items: stretch;
+    gap: 20px;
+    background: #14171c;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    padding: 12px 18px;
+    margin-bottom: 16px;
+}
+
+.wordmark {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 170px;
+    border-right: 1px solid rgba(255, 255, 255, 0.07);
+    padding-right: 18px;
+}
+
+.wm-title { line-height: 1.1; }
+
+.wm-mb, .wm-dash, .wm-rpn {
+    font-size: 1.7rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.wm-mb { color: #eef2f6; }
+.wm-dash { color: #566068; font-weight: 400; }
+.wm-rpn { color: var(--teal); }
+
+.wm-sub {
+    color: #566068;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    margin-top: 4px;
+    text-align: center;
+}
+
+/* ---- Display (glowing segments on near-black) ---- */
+
+.lcd {
+    background: var(--lcd-bg);
+    border-radius: 8px;
+    border: 1px solid #262d29;
+    box-shadow:
+        inset 0 2px 10px rgba(0, 0, 0, 0.8),
+        0 0 0 1px rgba(62, 240, 184, 0.06);
+    padding: 8px 14px 2px;
+    min-width: 460px;
+    flex: 1;
+}
+
+.lcd-digits {
+    display: flex;
+    gap: 4px;
+    height: 52px;
+}
+
+.seg-digit {
+    width: 34px;
+    height: 52px;
+    overflow: visible;
+}
+
+.seg {
+    fill: rgba(120, 220, 190, 0.05);   /* faint ghost segments */
+    transition: fill 0.05s linear;
+}
+
+.seg.on {
+    fill: var(--glow);
+    filter: drop-shadow(0 0 3px rgba(62, 240, 184, 0.55));
+}
+
+.lcd-off .seg {
+    fill: transparent;
+}
+
+.lcd-annunciators {
+    display: flex;
+    gap: 26px;
+    justify-content: center;
+    padding: 1px 0 4px;
+}
+
+.ann {
+    color: var(--glow);
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    opacity: 0;
+}
+
+.ann.on {
+    opacity: 0.9;
+    text-shadow: 0 0 6px rgba(62, 240, 184, 0.6);
+}
+
+/* ---- Key grid ---- */
+
+.key-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(10, 68px);
+    grid-template-rows: repeat(4, 84px);
+    gap: 12px 12px;
+    justify-content: center;
+    padding: 6px 4px 2px;
+}
+
+.key-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    z-index: 2;
+}
+
+.f-label {
+    height: 16px;
+    text-align: center;
+    color: var(--teal);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    line-height: 16px;
+}
+
+.key {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: 1px solid var(--key-border);
+    border-radius: 9px;
+    padding: 4px 2px;
+    cursor: pointer;
+    background: linear-gradient(180deg, var(--key-hi), var(--key-lo));
+    outline: none;
+    /* The solid lower edge is the side of the key, which disappears when it is pressed. */
+    --key-side: #13161a;
+    --key-glow: var(--teal);
+    box-shadow: 0 4px 0 var(--key-side), 0 6px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: border-color 0.08s ease, transform 0.04s ease, box-shadow 0.08s ease, filter 0.04s ease;
+    touch-action: manipulation;
+}
+
+.key:focus-visible { border-color: var(--teal); }
+
+.key-primary {
+    color: var(--key-text);
+    font-size: 0.88rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+}
+
+.g-label {
+    color: var(--violet);
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    min-height: 0.8em;
+}
+
+/* Prefix keys */
+
+.key-f {
+    --key-side: #1b6b62;
+    background: linear-gradient(180deg, #3ec9ba, #2ea99c);
+    border-color: #57e0d2;
+}
+
+.key-f .key-primary { color: #0c1f1c; font-style: italic; font-weight: 800; }
+
+.key-g {
+    --key-side: #46309a;
+    --key-glow: var(--violet);
+    background: linear-gradient(180deg, #8f6cf0, #7452d8);
+    border-color: #a68cf6;
+}
+
+.key-g .key-primary { color: #16102b; font-style: italic; font-weight: 800; }
+
+/* ENTER spans two rows: accent-outlined */
+
+.key-enter {
+    border-color: var(--teal-dim);
+}
+
+.enter-label {
+    line-height: 1.3;
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-align: center;
+    color: var(--teal);
+}
+
+/* Hover and press, after the key variants so that they apply to all of them. Touch screens
+   keep :hover on the last key tapped, so they get no glow. */
+
+@media (hover: hover) {
+    .key:hover {
+        border-color: var(--key-glow);
+        box-shadow: 0 4px 0 var(--key-side), 0 0 16px color-mix(in srgb, var(--key-glow) 60%, transparent),
+            inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+}
+
+.key.pressed {   /* set by interop.js, also for the physical keyboard */
+    transform: translateY(4px);
+    filter: brightness(0.75);
+    box-shadow: 0 0 0 var(--key-side), 0 0 10px color-mix(in srgb, var(--key-glow) 45%, transparent),
+        inset 0 3px 6px rgba(0, 0, 0, 0.55);
+}
+
+/* CLEAR group rule over SST…ENTER f-legends (row 3, columns 2–6) */
+
+.clear-bracket {
+    grid-column: 2 / 7;
+    grid-row: 3;
+    align-self: start;
+    position: relative;
+    height: 15px;
+    margin-top: -8px;
+    pointer-events: none;
+    border-left: 1px solid var(--teal-dim);
+    border-right: 1px solid var(--teal-dim);
+    border-top: 1px solid var(--teal-dim);
+    border-radius: 5px 5px 0 0;
+    opacity: 0.85;
+    z-index: 3;
+}
+
+.clear-bracket span {
+    position: absolute;
+    top: -7px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--face);
+    padding: 0 8px;
+    color: var(--teal);
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.3em;
+}
+
+/* ---- Footer ---- */
+
+.face-footer {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+    padding: 0 6px;
+}
+
+.footer-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #3a424b, transparent);
+}
+
+.footer-text {
+    color: #59626c;
+    font-size: 0.64rem;
+    letter-spacing: 0.35em;
+    font-weight: 600;
+}
+
+/* ---- Help and history panels: half the height of the calculator each ---- */
+
+.side-column {
+    width: 300px;
+    height: calc(var(--calc-h, 650px) * var(--calc-scale, 1));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.side-panel {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+}
+
+.panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: #14171c;
+    border-bottom: 1px solid var(--panel-border);
+}
+
+.panel-title {
+    color: #dfe5ec;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.panel-button {
+    background: transparent;
+    border: 1px solid #3a424b;
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 0.7rem;
+    padding: 3px 10px;
+    cursor: pointer;
+    transition: color 0.08s ease, border-color 0.08s ease;
+}
+
+.panel-button:hover { color: var(--teal); border-color: var(--teal-dim); }
+
+.panel-body {
+    overflow-y: auto;
+    flex: 1;
+    scrollbar-width: thin;
+    scrollbar-color: #39414b transparent;
+}
+
+.history-empty {
+    color: #59626c;
+    font-size: 0.75rem;
+    text-align: center;
+    padding: 22px 10px;
+    font-style: italic;
+}
+
+.history-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    padding: 7px 14px;
+    cursor: pointer;
+    text-align: left;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    transition: background 0.08s ease;
+}
+
+.history-row:hover:not(:disabled) { background: #232932; }
+.history-row:active:not(:disabled) { background: #2a313b; }
+.history-row:disabled { cursor: default; opacity: 0.45; }
+
+.history-label {
+    color: #dfe5ec;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.history-result {
+    color: #6ee7d0;
+    font-size: 0.74rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* ---- Help ---- */
+
+.panel-header { min-height: 42px; }
+
+.help-body {
+    position: relative;   /* for showHelpStep in interop.js */
+    padding: 10px 14px;
+    color: #b6bec7;
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.help-body h3 { margin: 0 0 4px; color: #eef2f6; font-size: 0.84rem; }
+.help-body h4 { margin: 14px 0 2px; color: var(--teal); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.help-body p { margin: 0 0 8px; }
+.help-body pre {
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    background: var(--lcd-bg);
+    border-radius: 6px;
+    color: #6ee7d0;
+    font: 0.74rem/1.5 Consolas, "Cascadia Mono", monospace;
+    overflow-x: auto;
+}
+.help-body .help-hint { color: #99a2ac; }
+
+.help-search {
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 6px 10px;
+    background: var(--lcd-bg);
+    border: 1px solid #3a424b;
+    border-radius: 6px;
+    color: #eef2f6;
+    font: inherit;
+    color-scheme: dark;
+}
+
+html.touch .help-search { font-size: 16px; }   /* below this, iPhones zoom the page in */
+
+.help-search:focus { outline: none; border-color: var(--teal); }
+
+.help-link {
+    display: block;
+    width: 100%;
+    padding: 5px 0;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    color: #6ee7d0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.help-link:hover { color: #eef2f6; }
+
+.help-error {
+    position: sticky;   /* in view wherever the panel is scrolled to */
+    top: 0;
+    z-index: 1;
+    margin-bottom: 10px;
+    padding: 7px 10px;
+    background: #3a1f22;
+    border-radius: 6px;
+    color: #ffd9d9;
+}
+
+.help-fn { padding-left: 8px; border-left: 2px solid transparent; margin: 0 0 12px -10px; }
+.help-fn.active { border-color: var(--teal); }
+
+.caps { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+
+.cap {
+    padding: 1px 6px;
+    background: var(--key-hi);
+    border: 1px solid #4a535d;
+    border-radius: 4px;
+    color: var(--key-text);
+    font: 600 0.72rem "Segoe UI", "Inter", Arial, sans-serif;
+    white-space: nowrap;
+}
+
+.cap-f { color: var(--teal); border-color: var(--teal-dim); }
+.cap-g { color: var(--violet); border-color: #6f58a8; }
+.cap-number { background: none; border-style: dashed; }
+.cap-next { background: var(--glow); border-color: var(--glow); color: #0c1f1c; }
+
+.help-steps { list-style: none; margin: 0 -8px; padding: 0; }
+
+.help-steps button {
+    display: grid;
+    grid-template-columns: 20px 1fr;
+    gap: 3px 4px;
+    width: 100%;
+    padding: 6px 8px;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.help-steps button:hover { background: #20262e; }
+.help-steps .current button { background: #26303a; color: #eef2f6; }
+.help-steps .done .caps { display: none; }
+.help-steps .done .step-number { color: var(--teal); }
+.help-steps .caps { grid-column: 2; }
+.step-number { color: #99a2ac; font-weight: 700; }
+
+.help-finished { margin-top: 8px; color: var(--teal); }
+
+.help-example > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.help-display {
+    color: #6ee7d0;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    white-space: nowrap;
+}
+
+/* The key that the walkthrough asks for */
+.key[data-next] {
+    outline: 2px solid var(--glow);
+    outline-offset: 0;
+    animation: next-key 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes next-key {
+    from { outline-color: rgba(62, 240, 184, 0.35); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .key[data-next] { animation: none; }
+}
+
+/* ---- Responsiveness ---- */
+
+/* Keyboard shortcuts mean nothing on a touch screen (or a window too small to read them).
+   The `touch` class is set on <html> by mbrpn.fit() from the pointer media feature. */
+html.touch .hint {
+    display: none;
+}
+
+@media (max-width: 1000px) {
+    .hint { display: none; }
+}
+
+html.touch .page {
+    padding: max(0.75rem, env(safe-area-inset-top)) 0.25rem 0.75rem;
+}
+
+/* When the viewport can't fit calculator + panels side-by-side, they wrap
+   below the calculator (flex-wrap) and take the calculator's width. */
+@media (max-width: 1330px) {
+    .side-column {
+        width: min(92vw, calc(var(--calc-w, 1010px) * var(--calc-scale, 1)));
+        height: 340px;
+        flex-direction: row;
+    }
+}
+
+/* Too narrow for two panels next to each other */
+@media (max-width: 640px) {
+    .side-column { height: 640px; flex-direction: column; }
+}
+
+/* Mobile landscape: the calculator fills the screen edge-to-edge — the panels are hidden. */
+@media (orientation: landscape) {
+    html.touch, html.touch body { height: 100%; overflow: hidden; }
+
+    html.touch .page {
+        padding: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        justify-content: center;
+    }
+
+    html.touch .side-column { display: none; }
+}
+
+/* ---- Blazor error bar (kept minimal) ---- */
+
+#blazor-error-ui {
+    background: #b32121;
+    color: #fff;
+    bottom: 0;
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: 0.75rem;
+    top: 0.5rem;
+}
+</style>
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#0c0f13" />
+    <meta name="apple-mobile-web-app-title" content="MB-RPN" />
+    <script type="importmap">{
+  "imports": {
+    "./_framework/blazor.webassembly.js": "./_framework/blazor.webassembly.66stpp682q.js",
+    "./_framework/dotnet.js": "./_framework/dotnet.4tuyq21y9e.js",
+    "./_framework/dotnet.native.js": "./_framework/dotnet.native.bbiwzaak48.js",
+    "./_framework/dotnet.runtime.js": "./_framework/dotnet.runtime.l54crp4aof.js"
+  },
+  "scopes": {},
+  "integrity": {
+    "./_framework/blazor.webassembly.66stpp682q.js": "sha256-3lCWrko3zwspV40aQhs2S/IMkRSarnHRKIdkHhuXIBA=",
+    "./_framework/blazor.webassembly.js": "sha256-3lCWrko3zwspV40aQhs2S/IMkRSarnHRKIdkHhuXIBA=",
+    "./_framework/dotnet.4tuyq21y9e.js": "sha256-iP0ShLL+6FmySroEgfeMHJy3Cxp852VT40jbmTFePkQ=",
+    "./_framework/dotnet.js": "sha256-iP0ShLL+6FmySroEgfeMHJy3Cxp852VT40jbmTFePkQ=",
+    "./_framework/dotnet.native.bbiwzaak48.js": "sha256-SdDlvEu8c0iHGxmLq87F729/b/ZV4MXsRiYPEBeHugI=",
+    "./_framework/dotnet.native.js": "sha256-SdDlvEu8c0iHGxmLq87F729/b/ZV4MXsRiYPEBeHugI=",
+    "./_framework/dotnet.runtime.js": "sha256-CV91s0qrgeRX6YQJtZMc3TAjlZUHYJFvXPEmv2nIgjE=",
+    "./_framework/dotnet.runtime.l54crp4aof.js": "sha256-CV91s0qrgeRX6YQJtZMc3TAjlZUHYJFvXPEmv2nIgjE="
+  }
+}</script>
+</head>
+
+<body>
+    <div id="app">
+        <div data-shell><div class="page"><div class="calc-and-history"><div class="calc-scale-box"><div class="calc-body"><div class="calc-face"><div class="header-band"><div class="wordmark"><div class="wm-title"><span class="wm-mb">MB</span><span class="wm-dash">–</span><span class="wm-rpn">RPN</span></div>
+                <span class="wm-sub">Financial Calculator</span></div>
+            <div class="lcd "><div class="lcd-digits"><svg class="seg-digit" viewBox="0 0 58 92" aria-hidden="true"><g class="segs"><polygon class="seg" points="10,4 48,4 42,12 16,12"></polygon>
+        <polygon class="seg" points="50,6 50,42 43,38 43,14"></polygon>
+        <polygon class="seg" points="50,50 50,86 43,78 43,54"></polygon>
+        <polygon class="seg" points="10,88 48,88 42,80 16,80"></polygon>
+        <polygon class="seg" points="8,50 8,86 15,78 15,54"></polygon>
+        <polygon class="seg" points="8,6 8,42 15,38 15,14"></polygon>
+        <polygon class="seg" points="12,46 18,42 40,42 46,46 40,50 18,50"></polygon></g>
+    <circle class="seg" cx="55" cy="86" r="3.4"></circle>
+    <path class="seg" d="M52,90 L58,90 L54,100 L50,100 Z"></path></svg><svg class="seg-digit" viewBox="0 0 58 92" aria-hidden="true"><g class="segs"><polygon class="seg" points="10,4 48,4 42,12 16,12"></polygon>
+        <polygon class="seg" points="50,6 50,42 43,38 43,14"></polygon>
+        <polygon class="seg" points="50,50 50,86 43,78 43,54"></polygon>
+        <polygon class="seg on" points="10,88 48,88 42,80 16,80"></polygon>
+        <polygon class="seg on" points="8,50 8,86 15,78 15,54"></polygon>
+        <polygon class="seg on" points="8,6 8,42 15,38 15,14"></polygon>
+        <polygon class="seg" points="12,46 18,42 40,42 46,46 40,50 18,50"></polygon></g>
+    <circle class="seg" cx="55" cy="86" r="3.4"></circle>
+    <path class="seg" d="M52,90 L58,90 L54,100 L50,100 Z"></path></svg><svg class="seg-digit" viewBox="0 0 58 92" aria-hidden="true"><g class="segs"><polygon class="seg" points="10,4 48,4 42,12 16,12"></polygon>
+        <polygon class="seg" points="50,6 50,42 43,38 43,14"></polygon>
+        <polygon class="seg on" points="50,50 50,86 43,78 43,54"></polygon>
+        <polygon class="seg on" points="10,88 48,88 42,80 16,80"></polygon>
+        <polygon class="seg on" points="8,50 8,86 15,78 15,54"></polygon>
+        <polygon class="seg" points="8,6 8,42 15,38 15,14"></polygon>
+        <polygon class="seg on" points="12,46 18,42 40,42 46,46 40,50 18,50"></polygon></g>
+    <circle class="seg" cx="55" cy="86" r="3.4"></circle>
+    <path class="seg" d="M52,90 L58,90 L54,100 L50,100 Z"></path></svg><svg class="seg-digit" viewBox="0 0 58 92" aria-hidden="true"><g class="segs"><polygon class="seg on" points="10,4 48,4 42,12 16,12"></polygon>
+        <polygon class="seg on" points="50,6 50,42 43,38 43,14"></polygon>
+        <polygon class="seg on" points="50,50 50,86 43,78 43,54"></polygon>
+        <polygon class="seg" points="10,88 48,88 42,80 16,80"></polygon>
+        <polygon class="seg on" points="8,50 8,86 15,78 15,54"></polygon>
+        <polygon class="seg on" points="8,6 8,42 15,38 15,14"></polygon>
+        <polygon class="seg on" points="12,46 18,42 40,42 46,46 40,50 18,50"></polygon></g>
+    <circle class="seg" cx="55" cy="86" r="3.4"></circle>
+    <path class="seg" d="M52,90 L58,90 L54,100 L50,100 Z"></path></svg><svg class="seg-digit" viewBox="0 0 58 92" aria-hidden="true"><g class="segs"><polygon class="seg" points="10,4 48,4 42,12 16,12"></polygon>
+        <polygon class="seg on" points="50,6 50,42 43,38 43,14"></polygon>
+        <polygon class="seg on" points="50,50 50,86 43,78 43,54"></polygon>
+        <polygon class="seg on" points="10,88 48,88 42,80 16,80"></polygon>
+        <polygon class="seg on" points="8,50 8,86 15,78 15,54"></polygon>
+        <polygon class="seg" points="8,6 8,42 15,38 15,14"></polygon>
+        <polygon class="seg on" points="12,46 18,42 40,42 46,46 40,50 18,50"></polygon></g>
+    <circle class="seg" cx="55" cy="86" r="3.4"></circle>
+    <path class="seg" d="M52,90 L58,90 L54,100 L50,100 Z"></path></svg><svg class="seg-digit" viewBox="0 0 58 92" aria-hidden="true"><g class="segs"><polygon class="seg" points="10,4 48,4 42,12 16,12"></polygon>
+        <polygon class="seg" points="50,6 50,42 43,38 43,14"></polygon>
+        <polygon class="seg on" points="50,50 50,86 43,78 43,54"></polygon>
+        <polygon class="seg" points="10,88 48,88 42,80 16,80"></polygon>
+        <polygon class="seg" points="8,50 8,86 15,78 15,54"></polygon>
+        <polygon class="seg" points="8,6 8,42 15,38 15,14"></polygon>
+        <polygon class="seg" points="12,46 18,42 40,42 46,46 40,50 18,50"></polygon></g>
+    <circle class="seg" cx="55" cy="86" r="3.4"></circle>
+    <path class="seg" d="M52,90 L58,90 L54,100 L50,100 Z"></path></svg><svg class="seg-digit" viewBox="0 0 58 92" aria-hidden="true"><g class="segs"><polygon class="seg" points="10,4 48,4 42,12 16,12"></polygon>
+        <polygon class="seg" points="50,6 50,42 43,38 43,14"></polygon>
+        <polygon class="seg on" points="50,50 50,86 43,78 43,54"></polygon>
+        <polygon class="seg" points="10,88 48,88 42,80 16,80"></polygon>
+        <polygon class="seg on" points="8,50 8,86 15,78 15,54"></polygon>
+        <polygon class="seg" points="8,6 8,42 15,38 15,14"></polygon>
+        <polygon class="seg on" points="12,46 18,42 40,42 46,46 40,50 18,50"></polygon></g>
+    <circle class="seg" cx="55" cy="86" r="3.4"></circle>
+    <path class="seg" d="M52,90 L58,90 L54,100 L50,100 Z"></path></svg><svg class="seg-digit" viewBox="0 0 58 92" aria-hidden="true"><g class="segs"><polygon class="seg on" points="10,4 48,4 42,12 16,12"></polygon>
+        <polygon class="seg on" points="50,6 50,42 43,38 43,14"></polygon>
+        <polygon class="seg on" points="50,50 50,86 43,78 43,54"></polygon>
+        <polygon class="seg on" points="10,88 48,88 42,80 16,80"></polygon>
+        <polygon class="seg" points="8,50 8,86 15,78 15,54"></polygon>
+        <polygon class="seg on" points="8,6 8,42 15,38 15,14"></polygon>
+        <polygon class="seg on" points="12,46 18,42 40,42 46,46 40,50 18,50"></polygon></g>
+    <circle class="seg" cx="55" cy="86" r="3.4"></circle>
+    <path class="seg" d="M52,90 L58,90 L54,100 L50,100 Z"></path></svg><svg class="seg-digit" viewBox="0 0 58 92" aria-hidden="true"><g class="segs"><polygon class="seg" points="10,4 48,4 42,12 16,12"></polygon>
+        <polygon class="seg" points="50,6 50,42 43,38 43,14"></polygon>
+        <polygon class="seg" points="50,50 50,86 43,78 43,54"></polygon>
+        <polygon class="seg" points="10,88 48,88 42,80 16,80"></polygon>
+        <polygon class="seg" points="8,50 8,86 15,78 15,54"></polygon>
+        <polygon class="seg" points="8,6 8,42 15,38 15,14"></polygon>
+        <polygon class="seg" points="12,46 18,42 40,42 46,46 40,50 18,50"></polygon></g>
+    <circle class="seg" cx="55" cy="86" r="3.4"></circle>
+    <path class="seg" d="M52,90 L58,90 L54,100 L50,100 Z"></path></svg><svg class="seg-digit" viewBox="0 0 58 92" aria-hidden="true"><g class="segs"><polygon class="seg" points="10,4 48,4 42,12 16,12"></polygon>
+        <polygon class="seg" points="50,6 50,42 43,38 43,14"></polygon>
+        <polygon class="seg" points="50,50 50,86 43,78 43,54"></polygon>
+        <polygon class="seg" points="10,88 48,88 42,80 16,80"></polygon>
+        <polygon class="seg" points="8,50 8,86 15,78 15,54"></polygon>
+        <polygon class="seg" points="8,6 8,42 15,38 15,14"></polygon>
+        <polygon class="seg" points="12,46 18,42 40,42 46,46 40,50 18,50"></polygon></g>
+    <circle class="seg" cx="55" cy="86" r="3.4"></circle>
+    <path class="seg" d="M52,90 L58,90 L54,100 L50,100 Z"></path></svg><svg class="seg-digit" viewBox="0 0 58 92" aria-hidden="true"><g class="segs"><polygon class="seg" points="10,4 48,4 42,12 16,12"></polygon>
+        <polygon class="seg" points="50,6 50,42 43,38 43,14"></polygon>
+        <polygon class="seg" points="50,50 50,86 43,78 43,54"></polygon>
+        <polygon class="seg" points="10,88 48,88 42,80 16,80"></polygon>
+        <polygon class="seg" points="8,50 8,86 15,78 15,54"></polygon>
+        <polygon class="seg" points="8,6 8,42 15,38 15,14"></polygon>
+        <polygon class="seg" points="12,46 18,42 40,42 46,46 40,50 18,50"></polygon></g>
+    <circle class="seg" cx="55" cy="86" r="3.4"></circle>
+    <path class="seg" d="M52,90 L58,90 L54,100 L50,100 Z"></path></svg></div>
+    <div class="lcd-annunciators"><span class="ann">f</span>
+        <span class="ann">g</span>
+        <span class="ann">BEGIN</span>
+        <span class="ann">D.MY</span>
+        <span class="ann">C</span>
+        <span class="ann">PRGM</span></div></div></div>
+
+        <div class="key-grid"><div class="key-cell " style="grid-column:1;grid-row:1;"><div class="f-label">AMORT</div>
+    <button type="button" class="key " data-key="N"><span class="key-primary">n</span><span class="g-label">12x</span></button></div><div class="key-cell " style="grid-column:2;grid-row:1;"><div class="f-label">INT</div>
+    <button type="button" class="key " data-key="I"><span class="key-primary">i</span><span class="g-label">12&#xF7;</span></button></div><div class="key-cell " style="grid-column:3;grid-row:1;"><div class="f-label">NPV</div>
+    <button type="button" class="key " data-key="PV"><span class="key-primary">PV</span><span class="g-label">CF0</span></button></div><div class="key-cell " style="grid-column:4;grid-row:1;"><div class="f-label">RND</div>
+    <button type="button" class="key " data-key="PMT"><span class="key-primary">PMT</span><span class="g-label">CFj</span></button></div><div class="key-cell " style="grid-column:5;grid-row:1;"><div class="f-label">IRR</div>
+    <button type="button" class="key " data-key="FV"><span class="key-primary">FV</span><span class="g-label">Nj</span></button></div><div class="key-cell " style="grid-column:6;grid-row:1;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="CHS"><span class="key-primary">CHS</span><span class="g-label">DATE</span></button></div><div class="key-cell " style="grid-column:7;grid-row:1;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="D7"><span class="key-primary">7</span><span class="g-label">BEG</span></button></div><div class="key-cell " style="grid-column:8;grid-row:1;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="D8"><span class="key-primary">8</span><span class="g-label">END</span></button></div><div class="key-cell " style="grid-column:9;grid-row:1;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="D9"><span class="key-primary">9</span><span class="g-label">MEM</span></button></div><div class="key-cell " style="grid-column:10;grid-row:1;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="Divide"><span class="key-primary">&#xF7;</span><span class="g-label"> </span></button></div><div class="key-cell " style="grid-column:1;grid-row:2;"><div class="f-label">PRICE</div>
+    <button type="button" class="key " data-key="YtoX"><span class="key-primary">y&#x2E3;</span><span class="g-label">&#x221A;x</span></button></div><div class="key-cell " style="grid-column:2;grid-row:2;"><div class="f-label">YTM</div>
+    <button type="button" class="key " data-key="Reciprocal"><span class="key-primary">1/x</span><span class="g-label">e&#x2E3;</span></button></div><div class="key-cell " style="grid-column:3;grid-row:2;"><div class="f-label">SL</div>
+    <button type="button" class="key " data-key="PercentT"><span class="key-primary">%T</span><span class="g-label">LN</span></button></div><div class="key-cell " style="grid-column:4;grid-row:2;"><div class="f-label">SOYD</div>
+    <button type="button" class="key " data-key="DeltaPercent"><span class="key-primary">&#x394;%</span><span class="g-label">FRAC</span></button></div><div class="key-cell " style="grid-column:5;grid-row:2;"><div class="f-label">DB</div>
+    <button type="button" class="key " data-key="Percent"><span class="key-primary">%</span><span class="g-label">INTG</span></button></div><div class="key-cell " style="grid-column:6;grid-row:2;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="EEX"><span class="key-primary">EEX</span><span class="g-label">&#x394;DYS</span></button></div><div class="key-cell " style="grid-column:7;grid-row:2;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="D4"><span class="key-primary">4</span><span class="g-label">D.MY</span></button></div><div class="key-cell " style="grid-column:8;grid-row:2;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="D5"><span class="key-primary">5</span><span class="g-label">M.DY</span></button></div><div class="key-cell " style="grid-column:9;grid-row:2;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="D6"><span class="key-primary">6</span><span class="g-label">x&#x304;w</span></button></div><div class="key-cell " style="grid-column:10;grid-row:2;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="Multiply"><span class="key-primary">&#xD7;</span><span class="g-label"> </span></button></div><div class="key-cell " style="grid-column:1;grid-row:3;"><div class="f-label">P/R</div>
+    <button type="button" class="key " data-key="RunStop"><span class="key-primary">R/S</span><span class="g-label">PSE</span></button></div><div class="key-cell " style="grid-column:2;grid-row:3;"><div class="f-label">CLEAR &#x3A3;</div>
+    <button type="button" class="key " data-key="SST"><span class="key-primary">SST</span><span class="g-label">BST</span></button></div><div class="key-cell " style="grid-column:3;grid-row:3;"><div class="f-label">CLEAR PRGM</div>
+    <button type="button" class="key " data-key="RollDown"><span class="key-primary">R&#x2193;</span><span class="g-label">GTO</span></button></div><div class="key-cell " style="grid-column:4;grid-row:3;"><div class="f-label">CLEAR FIN</div>
+    <button type="button" class="key " data-key="XExchangeY"><span class="key-primary">x&#x2277;y</span><span class="g-label">x&#x2264;y</span></button></div><div class="key-cell " style="grid-column:5;grid-row:3;"><div class="f-label">CLEAR REG</div>
+    <button type="button" class="key " data-key="CLx"><span class="key-primary">CLx</span><span class="g-label">x=0</span></button></div><div class="key-cell cell-enter" style="grid-column:6;grid-row:3 / span 2;"><div class="f-label">CLEAR PREFIX</div>
+    <button type="button" class="key key-enter" data-key="Enter"><span class="key-primary enter-label">E<br>N<br>T<br>E<br>R</span><span class="g-label">LSTx</span></button></div><div class="key-cell " style="grid-column:7;grid-row:3;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="D1"><span class="key-primary">1</span><span class="g-label">x&#x302;,r</span></button></div><div class="key-cell " style="grid-column:8;grid-row:3;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="D2"><span class="key-primary">2</span><span class="g-label">&#x177;,r</span></button></div><div class="key-cell " style="grid-column:9;grid-row:3;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="D3"><span class="key-primary">3</span><span class="g-label">n!</span></button></div><div class="key-cell " style="grid-column:10;grid-row:3;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="Subtract"><span class="key-primary">&#x2212;</span><span class="g-label"> </span></button></div><div class="key-cell " style="grid-column:1;grid-row:4;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="On"><span class="key-primary">ON</span><span class="g-label"> </span></button></div><div class="key-cell " style="grid-column:2;grid-row:4;"><div class="f-label"> </div>
+    <button type="button" class="key key-f" data-key="F"><span class="key-primary">f</span><span class="g-label"> </span></button></div><div class="key-cell " style="grid-column:3;grid-row:4;"><div class="f-label"> </div>
+    <button type="button" class="key key-g" data-key="G"><span class="key-primary">g</span><span class="g-label"> </span></button></div><div class="key-cell " style="grid-column:4;grid-row:4;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="STO"><span class="key-primary">STO</span><span class="g-label"> </span></button></div><div class="key-cell " style="grid-column:5;grid-row:4;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="RCL"><span class="key-primary">RCL</span><span class="g-label"> </span></button></div><div class="key-cell " style="grid-column:7;grid-row:4;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="D0"><span class="key-primary">0</span><span class="g-label">x&#x304;</span></button></div><div class="key-cell " style="grid-column:8;grid-row:4;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="Point"><span class="key-primary">.</span><span class="g-label">s</span></button></div><div class="key-cell " style="grid-column:9;grid-row:4;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="SigmaPlus"><span class="key-primary">&#x3A3;&#x2B;</span><span class="g-label">&#x3A3;&#x2212;</span></button></div><div class="key-cell " style="grid-column:10;grid-row:4;"><div class="f-label"> </div>
+    <button type="button" class="key " data-key="Add"><span class="key-primary">&#x2B;</span><span class="g-label"> </span></button></div><div class="clear-bracket"><span>CLEAR</span></div></div>
+
+        <div class="face-footer"><span class="footer-line"></span>
+            <span class="footer-text">M&nbsp;&nbsp;B&nbsp;E&nbsp;C&nbsp;K&nbsp;I&nbsp;U&nbsp;S</span>
+            <span class="footer-line"></span></div></div></div></div>
+        <div class="side-column"><aside class="side-panel help-panel" aria-label="Help"><div class="panel-header"><span class="panel-title">Help</span></div>
+    <div class="panel-body help-body"><input class="help-search" type="search" placeholder="Search help" aria-label="Search help" value="" /><p class="help-hint">Point at or press a key to see what it does, or follow one of these step by step:</p><button type="button" class="help-link">How RPN works</button><button type="button" class="help-link">The stack</button><button type="button" class="help-link">Percentages</button><button type="button" class="help-link">Loan payment</button><button type="button" class="help-link">Loan interest and balance (amortization)</button><button type="button" class="help-link">Savings</button><button type="button" class="help-link">Investment: NPV and IRR</button><button type="button" class="help-link">Bond price</button><button type="button" class="help-link">Depreciation</button><button type="button" class="help-link">Dates</button><button type="button" class="help-link">Statistics and trends</button><button type="button" class="help-link">Storage registers</button><button type="button" class="help-link">Decimals</button><button type="button" class="help-link">Programs</button></div></aside>
+            <aside class="side-panel"><div class="panel-header"><span class="panel-title">History</span>
+        <button type="button" class="panel-button" title="Clear history">Clear</button></div>
+    <div class="panel-body"><div class="history-empty">No operations yet</div></div></aside></div></div>
+    <p class="hint">
+        Keyboard: digits, <kbd>.</kbd> <kbd>Enter</kbd> <kbd>+</kbd> <kbd>−</kbd> <kbd>×</kbd> <kbd>÷</kbd>,
+        <kbd>f</kbd> <kbd>g</kbd> <kbd>s</kbd>=STO <kbd>r</kbd>=RCL <kbd>n</kbd> <kbd>i</kbd>
+        <kbd>p</kbd>=PV <kbd>m</kbd>=PMT <kbd>v</kbd>=FV <kbd>c</kbd>=CHS <kbd>e</kbd>=EEX
+        <kbd>y</kbd>=yˣ <kbd>x</kbd>=x≷y <kbd>d</kbd>=R↓ <kbd>Space</kbd>=R/S
+        <kbd>Backspace</kbd>=CLx <kbd>Esc</kbd>=ON
+    </p></div></div>
+    </div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="." class="reload">Reload</a>
+        <span class="dismiss">🗙</span>
+    </div>
+    <script>// Keyboard capture, viewport fitting and localStorage bridge for the MB-RPN.
+window.mbrpn = {
+    isTouch: function () {
+        return window.matchMedia('(pointer: coarse)').matches
+            || window.location.search.indexOf('mobile=1') >= 0;
+    },
+
+    // Browser key -> KeyId. Letters are matched without case.
+    _keyIds: {
+        '0': 'D0', '1': 'D1', '2': 'D2', '3': 'D3', '4': 'D4',
+        '5': 'D5', '6': 'D6', '7': 'D7', '8': 'D8', '9': 'D9',
+        '.': 'Point', ',': 'Point', 'enter': 'Enter',
+        '+': 'Add', '-': 'Subtract', '*': 'Multiply', '/': 'Divide', '%': 'Percent',
+        'backspace': 'CLx', 'delete': 'CLx', 'escape': 'On', ' ': 'RunStop',
+        'arrowdown': 'SST', 'arrowup': 'SST',   // use g-BST on screen for stepping backwards
+        'f': 'F', 'g': 'G', 's': 'STO', 'r': 'RCL',
+        'n': 'N', 'i': 'I', 'p': 'PV', 'm': 'PMT', 'v': 'FV', 'c': 'CHS', 'e': 'EEX',
+        'y': 'YtoX', 'x': 'XExchangeY', 'd': 'RollDown', 'q': 'Reciprocal', 'l': 'PercentT',
+    },
+
+    // Until the .NET runtime is up, the page is a static picture of the calculator. Input
+    // made on it waits here and is replayed, in order, as soon as the real one takes over.
+    _dotnetRef: null,
+    _early: [],
+    _used: false,   // any key or click since the page loaded
+
+    _send: function (keyId) {
+        if (window.mbrpn._dotnetRef) window.mbrpn._dotnetRef.invokeMethodAsync('OnKey', keyId);
+        else window.mbrpn._early.push(keyId);
+    },
+
+    // ---- Key feedback: runs here, not in .NET, so it is immediate and works while loading ----
+
+    // The key goes down now and comes back up after `released`, but stays down long enough
+    // to be seen.
+    _press: function (el, released) {
+        window.mbrpn._click();
+        el.classList.add('pressed');
+        const token = el._press = {};
+        Promise.all([released, new Promise(function (r) { setTimeout(r, 90); })]).then(function () {
+            if (el._press === token) el.classList.remove('pressed');
+        });
+    },
+
+    _audio: null,
+
+    // A 30 ms key click, synthesized so there is no sound file to download.
+    _click: function () {
+        try {
+            if (!window.mbrpn._audio) {
+                const ctx = new AudioContext(), rate = ctx.sampleRate;
+                const buffer = ctx.createBuffer(1, Math.round(rate * 0.03), rate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < data.length; i++) {
+                    const t = i / rate;
+                    data[i] = 1.4 * Math.sin(Math.PI * i / (data.length - 1)) * Math.exp(-160 * t)
+                        * (Math.sin(2 * Math.PI * 1100 * t) + 0.3 * Math.sin(2 * Math.PI * 2200 * t));
+                }
+                window.mbrpn._audio = { ctx: ctx, buffer: buffer };
+            }
+            const audio = window.mbrpn._audio;
+            audio.ctx.resume();
+            const source = audio.ctx.createBufferSource();
+            source.buffer = audio.buffer;
+            source.connect(audio.ctx.destination);
+            source.start();
+        } catch { }   // no audio device: the calculator works silently
+    },
+
+    init: function (dotnetRef) {
+        window.mbrpn._dotnetRef = dotnetRef;
+        window.mbrpn._early.splice(0).forEach(window.mbrpn._send);
+        requestAnimationFrame(window.mbrpn.fit);
+        window.mbrpn._startServiceWorker();
+    },
+
+    // ---- Offline cache: later visits load without touching the network ----
+
+    _startServiceWorker: function () {
+        if (!('serviceWorker' in navigator)) return;
+        // A new version may only replace the cached files once this page has loaded all of
+        // its own, which is the case by now. The page then reloads to show it, unless the
+        // calculator is already in use: then the next visit gets the new version.
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+            if (!window.mbrpn._used) window.location.reload();
+        });
+        const activate = function (worker) {
+            if (worker && navigator.serviceWorker.controller) worker.postMessage('activate');
+        };
+        navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).then(function (reg) {
+            activate(reg.waiting);
+            const watch = function (worker) {
+                if (!worker) return;
+                worker.addEventListener('statechange', function () {
+                    if (worker.state === 'installed') activate(worker);
+                });
+            };
+            watch(reg.installing);
+            reg.addEventListener('updatefound', function () { watch(reg.installing); });
+        }).catch(function () { });   // the cache is an optimization, never a requirement
+    },
+
+    // Scales the calculator to the viewport. On touch devices in landscape it fills the
+    // screen edge-to-edge like a real calculator; elsewhere it only ever shrinks to fit.
+    fit: function () {
+        const touch = window.mbrpn.isTouch();
+        document.documentElement.classList.toggle('touch', touch);
+        const el = document.querySelector('.calc-body');
+        if (!el) return;
+        const w = el.offsetWidth, h = el.offsetHeight;   // layout size, unaffected by transform
+        if (!w || !h) return;
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const landscape = vw > vh;
+        const scale = (touch && landscape)
+            ? Math.min(vw / w, vh / h)
+            : Math.min(1, (vw - 24) / w, (vh - 24) / h);
+        const prev = window.mbrpn._lastFit;
+        if (prev && prev.w === w && prev.h === h && Math.abs(prev.scale - scale) < 0.001) return;
+        window.mbrpn._lastFit = { w: w, h: h, scale: scale };
+        const root = document.documentElement.style;
+        root.setProperty('--calc-w', w + 'px');
+        root.setProperty('--calc-h', h + 'px');
+        root.setProperty('--calc-scale', scale);
+    },
+
+    // Scrolls the help panel, and nothing around it, to the current step of the walkthrough.
+    showHelpStep: function () {
+        const body = document.querySelector('.help-body');
+        const step = body.querySelector('.help-steps .current') || body.querySelector('.help-finished');
+        if (step) body.scrollTo({ top: step.offsetTop - body.clientHeight / 4, behavior: 'smooth' });
+    },
+
+    save: function (key, value) { try { localStorage.setItem(key, value); } catch { } },
+    load: function (key) { try { return localStorage.getItem(key); } catch { return null; } },
+};
+
+window.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest('input')) {   // the help search
+        if (e.key === 'Escape') e.target.blur();
+        return;
+    }
+    const keyId = window.mbrpn._keyIds[e.key.toLowerCase()];
+    if (!keyId) return;
+    window.mbrpn._used = true;
+    e.preventDefault();
+    const el = document.querySelector('[data-key="' + keyId + '"]');
+    if (el) window.mbrpn._press(el);
+    window.mbrpn._send(keyId);
+});
+document.addEventListener('pointerdown', function (e) {
+    window.mbrpn._used = true;
+    const el = e.button === 0 && e.target.closest('[data-key]');
+    if (!el) return;
+    window.mbrpn._press(el, new Promise(function (release) {
+        window.addEventListener('pointerup', release, { once: true });
+        window.addEventListener('pointercancel', release, { once: true });
+    }));
+});
+document.addEventListener('click', function (e) {
+    // Phones only let sound start once a tap has ended; this lets the first one through.
+    if (window.mbrpn._audio) window.mbrpn._audio.ctx.resume();
+    const key = e.target.closest('[data-shell] [data-key]');   // the live calculator has no data-shell
+    if (key) window.mbrpn._send(key.dataset.key);
+});
+window.addEventListener('resize', function () { window.mbrpn.fit(); });
+window.addEventListener('orientationchange', function () { setTimeout(window.mbrpn.fit, 60); });
+if (window.ResizeObserver) {
+    // Catches viewport/layout changes that fire no resize event (and Blazor's first render).
+    new ResizeObserver(function () { window.mbrpn.fit(); }).observe(document.body);
+}
+window.mbrpn.fit();
+</script>
+    <script src="_framework/blazor.webassembly.66stpp682q.js"></script>
+</body>
+
+</html>
