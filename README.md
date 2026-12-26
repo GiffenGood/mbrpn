@@ -41,8 +41,9 @@ under the `github.io` origin, separate from localhost.
   "Loading" until the buttons respond. Clicks and keys made in the meantime are queued and
   replayed.
 - **Offline cache** — a service worker stores the app on the first visit, so later visits
-  need no network. After a deploy, the first visit still shows the old version while the
-  new one downloads; the visit after that shows the new one.
+  need no network. After a deploy, the first visit starts with the old version while the
+  new one downloads, then reloads to show it. If the calculator is already in use by then,
+  the next visit shows it instead.
 
 Neither applies to `dotnet run`, which always loads the current code.
 

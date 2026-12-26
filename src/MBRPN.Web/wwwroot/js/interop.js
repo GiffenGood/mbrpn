@@ -22,6 +22,7 @@ window.mbrpn = {
     // made on it waits here and is replayed, in order, as soon as the real one takes over.
     _dotnetRef: null,
     _early: [],
+    _used: false,   // any key or click since the page loaded
 
     _send: function (keyId) {
         if (window.mbrpn._dotnetRef) window.mbrpn._dotnetRef.invokeMethodAsync('OnKey', keyId);
@@ -78,7 +79,11 @@ window.mbrpn = {
     _startServiceWorker: function () {
         if (!('serviceWorker' in navigator)) return;
         // A new version may only replace the cached files once this page has loaded all of
-        // its own, which is the case by now. The next visit then gets the new version.
+        // its own, which is the case by now. The page then reloads to show it, unless the
+        // calculator is already in use: then the next visit gets the new version.
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+            if (!window.mbrpn._used) window.location.reload();
+        });
         const activate = function (worker) {
             if (worker && navigator.serviceWorker.controller) worker.postMessage('activate');
         };
@@ -126,12 +131,14 @@ window.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const keyId = window.mbrpn._keyIds[e.key.toLowerCase()];
     if (!keyId) return;
+    window.mbrpn._used = true;
     e.preventDefault();
     const el = document.querySelector('[data-key="' + keyId + '"]');
     if (el) window.mbrpn._press(el);
     window.mbrpn._send(keyId);
 });
 document.addEventListener('pointerdown', function (e) {
+    window.mbrpn._used = true;
     const el = e.button === 0 && e.target.closest('[data-key]');
     if (!el) return;
     window.mbrpn._press(el, new Promise(function (release) {
