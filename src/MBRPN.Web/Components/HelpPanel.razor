@@ -23,6 +23,10 @@
         {
             <h3>@walk.Topic.Title</h3>
             <p>@walk.Topic.Intro</p>
+            @if (walk.Topic.Diagram is { } diagram)
+            {
+                <pre>@diagram</pre>
+            }
             <ol class="help-steps">
                 @for (int i = 0; i < walk.Topic.Steps.Length; i++)
                 {

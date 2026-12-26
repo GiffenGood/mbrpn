@@ -7,7 +7,11 @@ namespace MBRPN.Engine.Help;
 public sealed record HelpStep(string Keys, string Display, string Text);
 
 /// <summary>A how-to: a walkthrough, and an example of it with real numbers.</summary>
-public sealed record HelpTopic(string Title, string Intro, string Example, params HelpStep[] Steps);
+public sealed record HelpTopic(string Title, string Intro, string Example, params HelpStep[] Steps)
+{
+    /// <summary>Fixed-width text shown below the intro.</summary>
+    public string? Diagram { get; init; }
+}
 
 /// <summary>The how-tos of the help panel. The tests key every example in and check its results.</summary>
 public static class HelpTopics
@@ -22,13 +26,24 @@ public static class HelpTopics
             new("5 ×", "35.00", "Multiply the result, which is still there")),
 
         new("The stack",
-            "The calculator holds four numbers: X, the one you see, then Y, Z and T. New numbers push the others up. An operation uses X and Y.",
-            "12 − 5, then undo it",
-            new("12 ENTER", "12.00", "First number, copied to Y"),
-            new("5 −", "7.00", "Y − X"),
-            new("g LSTx", "5.00", "Bring back the last X"),
-            new("+", "12.00", "Add it to undo the subtraction"),
-            new("20 x≷y", "12.00", "Type a number and swap X and Y")),
+            "Last in, first out, but drawn upside down and only four deep. New numbers go in at the bottom (X, the display) and push the others up. A fifth number pushes the oldest off the top (T), and it is lost.",
+            "1, 2, 3, 4, then + as in the diagram",
+            new("1 ENTER", "1.00", "First number"),
+            new("2 ENTER", "2.00", "Second number: the first moves up"),
+            new("3 ENTER", "3.00", "Third number"),
+            new("4 +", "7.00", "Fourth number, then Y + X. The sum goes in X, the others drop down, and T keeps its number"),
+            new("R↓ R↓ R↓ R↓", "7.00", "Look at Y, Z and T, and come back to X"),
+            new("x≷y", "2.00", "Swap X and Y"),
+            new("g LSTx", "4.00", "Bring back the X from before the +"))
+        {
+            Diagram = """
+                            1 2 3 4   then +
+                T  top         1        1
+                Z              2        1
+                Y              3        2
+                X  display     4        7
+                """,
+        },
 
         new("Percentages",
             "The first number stays in Y, so you can go on with it.",

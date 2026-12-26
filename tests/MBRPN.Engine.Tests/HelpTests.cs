@@ -89,6 +89,22 @@ public class HelpTests
         Assert.Equal((0, KeyId.CHS), (walk.Step, walk.NextKey!.Value));
     }
 
+    /// <summary>The two columns of the diagram in "The stack", and the number that it says is lost.</summary>
+    [Fact]
+    public void StackDiagramIsWhatTheStackHolds()
+    {
+        static decimal[] Stack(TestCalculator c) =>
+            new[] { c.T, c.Z, c.Y, c.X }.Select(r => r.ToDecimal()).ToArray();
+
+        var calc = new TestCalculator().Press("1", "ENTER", "2", "ENTER", "3", "ENTER", "4");
+        Assert.Equal([1m, 2m, 3m, 4m], Stack(calc));
+        calc.Press("+");
+        Assert.Equal([1m, 1m, 2m, 7m], Stack(calc));
+
+        calc = new TestCalculator().Press("1", "ENTER", "2", "ENTER", "3", "ENTER", "4", "ENTER", "5");
+        Assert.Equal([2m, 3m, 4m, 5m], Stack(calc));
+    }
+
     [Fact]
     public void EveryFunctionOnTheKeyboardHasHelp()
     {

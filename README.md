@@ -66,7 +66,7 @@ The icons are drawn in `tools\icons\icon.svg`; after editing it, run
 | `src\MBRPN.Engine` | UI-independent calculator engine. `CalculatorEngine.Press(KeyId)` in, `DisplayState` out; interaction history with structured replay. |
 | `src\MBRPN.Web` | Blazor WASM front end: dark-tech CSS faceplate, glowing SVG seven-segment display, help and history panels, keyboard mapping, localStorage continuous memory. |
 | `tools\MBRPN.Shell` | Deploy step that renders the calculator into the published `index.html`. |
-| `tests\MBRPN.Engine.Tests` | xUnit suite (177 tests) driving the engine key-by-key and asserting on display text, using the handbook's worked examples, plus history recording/replay, the examples and walkthroughs of the help, and rename-verification tests. |
+| `tests\MBRPN.Engine.Tests` | xUnit suite (178 tests) driving the engine key-by-key and asserting on display text, using the handbook's worked examples, plus history recording/replay, the examples and walkthroughs of the help, and rename-verification tests. |
 
 ## What's implemented
 
