@@ -251,16 +251,12 @@ html, body {
     cursor: pointer;
     background: linear-gradient(180deg, var(--key-hi), var(--key-lo));
     outline: none;
-    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    transition: border-color 0.08s ease, transform 0.04s ease, box-shadow 0.04s ease;
-}
-
-.key:hover { border-color: #4d5761; }
-
-.key:active {
-    transform: translateY(2px);
-    background: linear-gradient(180deg, #232830, #1e2229);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    /* The solid lower edge is the side of the key, which disappears when it is pressed. */
+    --key-side: #13161a;
+    --key-glow: var(--teal);
+    box-shadow: 0 4px 0 var(--key-side), 0 6px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: border-color 0.08s ease, transform 0.04s ease, box-shadow 0.08s ease, filter 0.04s ease;
+    touch-action: manipulation;
 }
 
 .key:focus-visible { border-color: var(--teal); }
@@ -285,6 +281,7 @@ html, body {
 /* Prefix keys */
 
 .key-f {
+    --key-side: #1b6b62;
     background: linear-gradient(180deg, #3ec9ba, #2ea99c);
     border-color: #57e0d2;
 }
@@ -292,6 +289,8 @@ html, body {
 .key-f .key-primary { color: #0c1f1c; font-style: italic; font-weight: 800; }
 
 .key-g {
+    --key-side: #46309a;
+    --key-glow: var(--violet);
     background: linear-gradient(180deg, #8f6cf0, #7452d8);
     border-color: #a68cf6;
 }
@@ -302,7 +301,6 @@ html, body {
 
 .key-enter {
     border-color: var(--teal-dim);
-    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35), inset 0 0 12px rgba(79, 209, 197, 0.06);
 }
 
 .enter-label {
@@ -311,6 +309,24 @@ html, body {
     letter-spacing: 0.05em;
     text-align: center;
     color: var(--teal);
+}
+
+/* Hover and press, after the key variants so that they apply to all of them. Touch screens
+   keep :hover on the last key tapped, so they get no glow. */
+
+@media (hover: hover) {
+    .key:hover {
+        border-color: var(--key-glow);
+        box-shadow: 0 4px 0 var(--key-side), 0 0 16px color-mix(in srgb, var(--key-glow) 60%, transparent),
+            inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+}
+
+.key.pressed {   /* set by interop.js, also for the physical keyboard */
+    transform: translateY(4px);
+    filter: brightness(0.75);
+    box-shadow: 0 0 0 var(--key-side), 0 0 10px color-mix(in srgb, var(--key-glow) 45%, transparent),
+        inset 0 3px 6px rgba(0, 0, 0, 0.55);
 }
 
 /* CLEAR group rule over SST…ENTER f-legends (row 3, columns 2–6) */

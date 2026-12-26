@@ -12,8 +12,7 @@ public sealed class PersistenceService(IJSRuntime js)
         await js.InvokeVoidAsync("mbrpn.save", StorageKey, json);
     }
 
-    public async Task<string?> LoadAsync()
-    {
-        return await js.InvokeAsync<string?>("mbrpn.load", StorageKey);
-    }
+    /// <summary>Null when there is no saved state, or no browser (prerendering the shell).</summary>
+    public string? Load() =>
+        (js as IJSInProcessRuntime)?.Invoke<string?>("mbrpn.load", StorageKey);
 }

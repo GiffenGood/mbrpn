@@ -3,6 +3,9 @@
     <Project Path="src/MBRPN.Engine/MBRPN.Engine.csproj" />
     <Project Path="src/MBRPN.Web/MBRPN.Web.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/MBRPN.Shell/MBRPN.Shell.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MBRPN.Engine.Tests/MBRPN.Engine.Tests.csproj" />
   </Folder>

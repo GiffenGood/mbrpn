@@ -22,14 +22,11 @@ if ($LASTEXITCODE -ne 0) { throw 'Publish failed - deploy aborted.' }
 if (-not (Test-Path (Join-Path $publishRoot 'index.html'))) { throw "Publish output not found at $publishRoot" }
 
 Write-Host '=== Patching output for GitHub Pages ===' -ForegroundColor Cyan
-# Project pages live under /<repo>/, so the deployed copy needs that base href.
+# Project pages live under /<repo>/, so the deployed copy needs that base href. The same
+# step puts the calculator itself into index.html, so it shows before .NET has loaded.
 $indexPath = Join-Path $publishRoot 'index.html'
-$html = Get-Content $indexPath -Raw
-$patched = $html -replace '<base href="/" />', ('<base href="/' + $repoName + '/" />')
-if ($patched -eq $html -and $html -notmatch [regex]::Escape("/$repoName/")) {
-    throw 'Could not find <base href="/" /> to rewrite - index.html layout changed?'
-}
-Set-Content -Path $indexPath -Value $patched -NoNewline
+dotnet run --project tools\MBRPN.Shell -- $publishRoot "/$repoName/"
+if ($LASTEXITCODE -ne 0) { throw 'Preparing index.html failed - deploy aborted.' }
 
 # .nojekyll stops Pages' Jekyll pass from dropping the _framework folder.
 New-Item -ItemType File -Path (Join-Path $publishRoot '.nojekyll') -Force | Out-Null

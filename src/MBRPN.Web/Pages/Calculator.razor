@@ -1,15 +1,12 @@
-@page "/"
 @using MBRPN.Engine.State
 @using MBRPN.Engine.History
 @using MBRPN.Web.Services
 @inject IJSRuntime Js
 @implements IDisposable
 
-<PageTitle>MB-RPN Financial Calculator</PageTitle>
-
 <div class="page">
     <div class="calc-and-history">
-        <CalculatorBody DisplayState="_engine.Display" OnPress="PressAsync" />
+        <CalculatorBody DisplayState="CurrentDisplay" OnPress="PressAsync" />
         <HistoryPanel Engine="_engine" OnReplay="ReplayAsync" />
     </div>
     <p class="hint">
@@ -22,18 +19,27 @@
 </div>
 
 @code {
+    /// <summary>Set for the static shell, whose buttons do not respond yet.</summary>
+    [Parameter] public bool Loading { get; set; }
+
+    // Spelled with the letters a seven-segment digit can show.
+    private static readonly DisplayState LoadingDisplay = DisplayState.FromText("LoAding", Annunciators.None);
+    private DisplayState CurrentDisplay => Loading ? LoadingDisplay : _engine.Display;
+
     private readonly CalculatorEngine _engine = new();
     private PersistenceService _persistence = default!;
     private DotNetObjectReference<Calculator>? _selfRef;
     private System.Timers.Timer? _saveTimer;
     private bool _dirty;
 
-    protected override async Task OnInitializedAsync()
+    // Synchronous on purpose: the first render must already show the restored state, or the
+    // display would flash 0.00 between the shell's "Loading" and the saved value.
+    protected override void OnInitialized()
     {
         _persistence = new PersistenceService(Js);
         try
         {
-            string? json = await _persistence.LoadAsync();
+            string? json = _persistence.Load();
             if (json is not null && StateSerializer.FromJson(json) is { } state)
                 _engine.Restore(state);
         }
@@ -42,16 +48,16 @@
             // corrupted or unavailable storage: start fresh
         }
         _engine.Changed += OnEngineChanged;
-
-        _saveTimer = new System.Timers.Timer(500) { AutoReset = true };
-        _saveTimer.Elapsed += async (_, _) => await FlushSaveAsync();
-        _saveTimer.Start();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
+            _saveTimer = new System.Timers.Timer(500) { AutoReset = true };
+            _saveTimer.Elapsed += async (_, _) => await FlushSaveAsync();
+            _saveTimer.Start();
+
             _selfRef = DotNetObjectReference.Create(this);
             await Js.InvokeVoidAsync("mbrpn.init", _selfRef);
         }
@@ -73,11 +79,12 @@
         }
     }
 
+    /// <summary>A keyboard key, or a click on the static shell from before the runtime was up.</summary>
     [JSInvokable]
-    public async Task OnBrowserKey(string key)
+    public async Task OnKey(string keyId)
     {
-        if (KeyboardMapper.Map(key) is { } keyId)
-            await PressAsync(keyId);
+        if (StateSerializer.ParseKey(keyId) is { } key)
+            await PressAsync(key);
         StateHasChanged();
     }
 

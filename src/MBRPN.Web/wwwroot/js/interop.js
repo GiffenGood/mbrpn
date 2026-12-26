@@ -5,22 +5,94 @@ window.mbrpn = {
             || window.location.search.indexOf('mobile=1') >= 0;
     },
 
-    _handledKeys: new Set([
-        '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-        '.', ',', '+', '-', '*', '/', '%', 'Enter', 'Backspace', 'Delete', 'Escape',
-        ' ', 'ArrowDown', 'ArrowUp',
-        'f', 'g', 's', 'r', 'n', 'i', 'p', 'm', 'v', 'c', 'e', 'y', 'x', 'd', 'q', 'l',
-        'F', 'G', 'S', 'R', 'N', 'I', 'P', 'M', 'V', 'C', 'E', 'Y', 'X', 'D', 'Q', 'L',
-    ]),
+    // Browser key -> KeyId. Letters are matched without case.
+    _keyIds: {
+        '0': 'D0', '1': 'D1', '2': 'D2', '3': 'D3', '4': 'D4',
+        '5': 'D5', '6': 'D6', '7': 'D7', '8': 'D8', '9': 'D9',
+        '.': 'Point', ',': 'Point', 'enter': 'Enter',
+        '+': 'Add', '-': 'Subtract', '*': 'Multiply', '/': 'Divide', '%': 'Percent',
+        'backspace': 'CLx', 'delete': 'CLx', 'escape': 'On', ' ': 'RunStop',
+        'arrowdown': 'SST', 'arrowup': 'SST',   // use g-BST on screen for stepping backwards
+        'f': 'F', 'g': 'G', 's': 'STO', 'r': 'RCL',
+        'n': 'N', 'i': 'I', 'p': 'PV', 'm': 'PMT', 'v': 'FV', 'c': 'CHS', 'e': 'EEX',
+        'y': 'YtoX', 'x': 'XExchangeY', 'd': 'RollDown', 'q': 'Reciprocal', 'l': 'PercentT',
+    },
+
+    // Until the .NET runtime is up, the page is a static picture of the calculator. Input
+    // made on it waits here and is replayed, in order, as soon as the real one takes over.
+    _dotnetRef: null,
+    _early: [],
+
+    _send: function (keyId) {
+        if (window.mbrpn._dotnetRef) window.mbrpn._dotnetRef.invokeMethodAsync('OnKey', keyId);
+        else window.mbrpn._early.push(keyId);
+    },
+
+    // ---- Key feedback: runs here, not in .NET, so it is immediate and works while loading ----
+
+    // The key goes down now and comes back up after `released`, but stays down long enough
+    // to be seen.
+    _press: function (el, released) {
+        window.mbrpn._click();
+        el.classList.add('pressed');
+        const token = el._press = {};
+        Promise.all([released, new Promise(function (r) { setTimeout(r, 90); })]).then(function () {
+            if (el._press === token) el.classList.remove('pressed');
+        });
+    },
+
+    _audio: null,
+
+    // A 30 ms key click, synthesized so there is no sound file to download.
+    _click: function () {
+        try {
+            if (!window.mbrpn._audio) {
+                const ctx = new AudioContext(), rate = ctx.sampleRate;
+                const buffer = ctx.createBuffer(1, Math.round(rate * 0.03), rate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < data.length; i++) {
+                    const t = i / rate;
+                    data[i] = 1.4 * Math.sin(Math.PI * i / (data.length - 1)) * Math.exp(-160 * t)
+                        * (Math.sin(2 * Math.PI * 1100 * t) + 0.3 * Math.sin(2 * Math.PI * 2200 * t));
+                }
+                window.mbrpn._audio = { ctx: ctx, buffer: buffer };
+            }
+            const audio = window.mbrpn._audio;
+            audio.ctx.resume();
+            const source = audio.ctx.createBufferSource();
+            source.buffer = audio.buffer;
+            source.connect(audio.ctx.destination);
+            source.start();
+        } catch { }   // no audio device: the calculator works silently
+    },
 
     init: function (dotnetRef) {
-        window.addEventListener('keydown', function (e) {
-            if (e.ctrlKey || e.metaKey || e.altKey) return;
-            if (!window.mbrpn._handledKeys.has(e.key)) return;
-            e.preventDefault();
-            dotnetRef.invokeMethodAsync('OnBrowserKey', e.key);
-        });
+        window.mbrpn._dotnetRef = dotnetRef;
+        window.mbrpn._early.splice(0).forEach(window.mbrpn._send);
         requestAnimationFrame(window.mbrpn.fit);
+        window.mbrpn._startServiceWorker();
+    },
+
+    // ---- Offline cache: later visits load without touching the network ----
+
+    _startServiceWorker: function () {
+        if (!('serviceWorker' in navigator)) return;
+        // A new version may only replace the cached files once this page has loaded all of
+        // its own, which is the case by now. The next visit then gets the new version.
+        const activate = function (worker) {
+            if (worker && navigator.serviceWorker.controller) worker.postMessage('activate');
+        };
+        navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).then(function (reg) {
+            activate(reg.waiting);
+            const watch = function (worker) {
+                if (!worker) return;
+                worker.addEventListener('statechange', function () {
+                    if (worker.state === 'installed') activate(worker);
+                });
+            };
+            watch(reg.installing);
+            reg.addEventListener('updatefound', function () { watch(reg.installing); });
+        }).catch(function () { });   // the cache is an optimization, never a requirement
     },
 
     // Scales the calculator to the viewport. On touch devices in landscape it fills the
@@ -50,6 +122,29 @@ window.mbrpn = {
     load: function (key) { try { return localStorage.getItem(key); } catch { return null; } },
 };
 
+window.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const keyId = window.mbrpn._keyIds[e.key.toLowerCase()];
+    if (!keyId) return;
+    e.preventDefault();
+    const el = document.querySelector('[data-key="' + keyId + '"]');
+    if (el) window.mbrpn._press(el);
+    window.mbrpn._send(keyId);
+});
+document.addEventListener('pointerdown', function (e) {
+    const el = e.button === 0 && e.target.closest('[data-key]');
+    if (!el) return;
+    window.mbrpn._press(el, new Promise(function (release) {
+        window.addEventListener('pointerup', release, { once: true });
+        window.addEventListener('pointercancel', release, { once: true });
+    }));
+});
+document.addEventListener('click', function (e) {
+    // Phones only let sound start once a tap has ended; this lets the first one through.
+    if (window.mbrpn._audio) window.mbrpn._audio.ctx.resume();
+    const key = e.target.closest('[data-shell] [data-key]');   // the live calculator has no data-shell
+    if (key) window.mbrpn._send(key.dataset.key);
+});
 window.addEventListener('resize', function () { window.mbrpn.fit(); });
 window.addEventListener('orientationchange', function () { setTimeout(window.mbrpn.fit, 60); });
 if (window.ResizeObserver) {

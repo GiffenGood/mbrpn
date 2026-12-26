@@ -29,10 +29,22 @@ One-time setup:
 
 Every deploy after that: run **`deploy.cmd`** (double-click, or `.\deploy.ps1`). It runs
 the test suite, publishes a Release build, patches the output for Pages (base href
-`/mbrpn/`, `.nojekyll`, `404.html`), and force-pushes it to the `gh-pages` branch. The
+`/mbrpn/`, the calculator pre-drawn into `index.html`, `.nojekyll`, `404.html`), and force-pushes it to the `gh-pages` branch. The
 site is served at `https://<your-username>.github.io/mbrpn/` about a minute later.
 The repo must stay public for free Pages hosting; the deployed app's saved state lives
 under the `github.io` origin, separate from localhost.
+
+### How it loads fast
+
+- **Static shell** — `tools\MBRPN.Shell` renders the calculator to HTML and puts it in the
+  published `index.html`, so it is on screen before .NET starts. Its display says
+  "Loading" until the buttons respond. Clicks and keys made in the meantime are queued and
+  replayed.
+- **Offline cache** — a service worker stores the app on the first visit, so later visits
+  need no network. After a deploy, the first visit still shows the old version while the
+  new one downloads; the visit after that shows the new one.
+
+Neither applies to `dotnet run`, which always loads the current code.
 
 ## Projects
 
@@ -40,6 +52,7 @@ under the `github.io` origin, separate from localhost.
 |---|---|
 | `src\MBRPN.Engine` | UI-independent calculator engine. `CalculatorEngine.Press(KeyId)` in, `DisplayState` out; interaction history with structured replay. |
 | `src\MBRPN.Web` | Blazor WASM front end: dark-tech CSS faceplate, glowing SVG seven-segment display, history panel, keyboard mapping, localStorage continuous memory. |
+| `tools\MBRPN.Shell` | Deploy step that renders the calculator into the published `index.html`. |
 | `tests\MBRPN.Engine.Tests` | xUnit suite (144 tests) driving the engine key-by-key and asserting on display text, using the handbook's worked examples, plus history recording/replay and rename-verification tests. |
 
 ## What's implemented
@@ -66,6 +79,8 @@ under the `github.io` origin, separate from localhost.
   g MEM (`P-08 r-20`), non-blocking run loop in the UI.
 - **Continuous memory** — full state persists to localStorage; ON toggles the display off
   without losing anything.
+- **Key feedback** — keys glow on hover, sink when pressed (by mouse, touch or keyboard) and
+  click. The click is synthesized with Web Audio.
 - **Interactive history** — the panel beside the calculator records meaningful
   operations (coalesced number entry + operation, e.g. `100 ENTER`, `25 +` with its
   result). Every entry is stored structurally as its logical key sequence; clicking one

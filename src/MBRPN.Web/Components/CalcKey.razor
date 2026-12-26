@@ -2,7 +2,7 @@
    violet g-legend caption inside. *@
 <div class="key-cell @ExtraClass" style="@CellStyle">
     <div class="f-label">@(Def.FLabel ?? " ")</div>
-    <button type="button" class="key @KeyClass" @onclick="() => OnPress.InvokeAsync(Def.Id)">
+    <button type="button" class="key @KeyClass" data-key="@Def.Id" @onclick="() => OnPress.InvokeAsync(Def.Id)">
         @if (Def.Id == KeyId.Enter)
         {
             <span class="key-primary enter-label">E<br />N<br />T<br />E<br />R</span>
