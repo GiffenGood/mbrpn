@@ -383,11 +383,19 @@ html, body {
     font-weight: 600;
 }
 
-/* ---- History panel ---- */
+/* ---- Help and history panels: half the height of the calculator each ---- */
 
-.history-panel {
-    width: 264px;
-    max-height: calc(var(--calc-h, 650px) * var(--calc-scale, 1));
+.side-column {
+    width: 300px;
+    height: calc(var(--calc-h, 650px) * var(--calc-scale, 1));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.side-panel {
+    flex: 1 1 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     background: var(--panel);
@@ -397,7 +405,7 @@ html, body {
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
 }
 
-.history-header {
+.panel-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -406,7 +414,7 @@ html, body {
     border-bottom: 1px solid var(--panel-border);
 }
 
-.history-title {
+.panel-title {
     color: #dfe5ec;
     font-size: 0.82rem;
     font-weight: 700;
@@ -414,7 +422,7 @@ html, body {
     text-transform: uppercase;
 }
 
-.history-clear {
+.panel-button {
     background: transparent;
     border: 1px solid #3a424b;
     border-radius: 6px;
@@ -425,9 +433,9 @@ html, body {
     transition: color 0.08s ease, border-color 0.08s ease;
 }
 
-.history-clear:hover { color: var(--teal); border-color: var(--teal-dim); }
+.panel-button:hover { color: var(--teal); border-color: var(--teal-dim); }
 
-.history-list {
+.panel-body {
     overflow-y: auto;
     flex: 1;
     scrollbar-width: thin;
@@ -477,6 +485,141 @@ html, body {
     flex-shrink: 0;
 }
 
+/* ---- Help ---- */
+
+.panel-header { min-height: 42px; }
+
+.help-body {
+    position: relative;   /* for showHelpStep in interop.js */
+    padding: 10px 14px;
+    color: #b6bec7;
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.help-body h3 { margin: 0 0 4px; color: #eef2f6; font-size: 0.84rem; }
+.help-body h4 { margin: 14px 0 2px; color: var(--teal); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.help-body p { margin: 0 0 8px; }
+.help-body .help-hint { color: #99a2ac; }
+
+.help-search {
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 6px 10px;
+    background: var(--lcd-bg);
+    border: 1px solid #3a424b;
+    border-radius: 6px;
+    color: #eef2f6;
+    font: inherit;
+    color-scheme: dark;
+}
+
+html.touch .help-search { font-size: 16px; }   /* below this, iPhones zoom the page in */
+
+.help-search:focus { outline: none; border-color: var(--teal); }
+
+.help-link {
+    display: block;
+    width: 100%;
+    padding: 5px 0;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    color: #6ee7d0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.help-link:hover { color: #eef2f6; }
+
+.help-error {
+    position: sticky;   /* in view wherever the panel is scrolled to */
+    top: 0;
+    z-index: 1;
+    margin-bottom: 10px;
+    padding: 7px 10px;
+    background: #3a1f22;
+    border-radius: 6px;
+    color: #ffd9d9;
+}
+
+.help-fn { padding-left: 8px; border-left: 2px solid transparent; margin: 0 0 12px -10px; }
+.help-fn.active { border-color: var(--teal); }
+
+.caps { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+
+.cap {
+    padding: 1px 6px;
+    background: var(--key-hi);
+    border: 1px solid #4a535d;
+    border-radius: 4px;
+    color: var(--key-text);
+    font: 600 0.72rem "Segoe UI", "Inter", Arial, sans-serif;
+    white-space: nowrap;
+}
+
+.cap-f { color: var(--teal); border-color: var(--teal-dim); }
+.cap-g { color: var(--violet); border-color: #6f58a8; }
+.cap-number { background: none; border-style: dashed; }
+.cap-next { background: var(--glow); border-color: var(--glow); color: #0c1f1c; }
+
+.help-steps { list-style: none; margin: 0 -8px; padding: 0; }
+
+.help-steps button {
+    display: grid;
+    grid-template-columns: 20px 1fr;
+    gap: 3px 4px;
+    width: 100%;
+    padding: 6px 8px;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.help-steps button:hover { background: #20262e; }
+.help-steps .current button { background: #26303a; color: #eef2f6; }
+.help-steps .done .caps { display: none; }
+.help-steps .done .step-number { color: var(--teal); }
+.help-steps .caps { grid-column: 2; }
+.step-number { color: #99a2ac; font-weight: 700; }
+
+.help-finished { margin-top: 8px; color: var(--teal); }
+
+.help-example > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.help-display {
+    color: #6ee7d0;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    white-space: nowrap;
+}
+
+/* The key that the walkthrough asks for */
+.key[data-next] {
+    outline: 2px solid var(--glow);
+    outline-offset: 0;
+    animation: next-key 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes next-key {
+    from { outline-color: rgba(62, 240, 184, 0.35); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .key[data-next] { animation: none; }
+}
+
 /* ---- Responsiveness ---- */
 
 /* Keyboard shortcuts mean nothing on a touch screen (or a window too small to read them).
@@ -493,16 +636,22 @@ html.touch .page {
     padding: max(0.75rem, env(safe-area-inset-top)) 0.25rem 0.75rem;
 }
 
-/* When the viewport can't fit calculator + history side-by-side, the history wraps
-   below the calculator (flex-wrap) and stretches to the calculator's width. */
+/* When the viewport can't fit calculator + panels side-by-side, they wrap
+   below the calculator (flex-wrap) and take the calculator's width. */
 @media (max-width: 1330px) {
-    .history-panel {
+    .side-column {
         width: min(92vw, calc(var(--calc-w, 1010px) * var(--calc-scale, 1)));
-        max-height: 300px;
+        height: 340px;
+        flex-direction: row;
     }
 }
 
-/* Mobile landscape: the calculator fills the screen edge-to-edge — history is hidden. */
+/* Too narrow for two panels next to each other */
+@media (max-width: 640px) {
+    .side-column { height: 640px; flex-direction: column; }
+}
+
+/* Mobile landscape: the calculator fills the screen edge-to-edge — the panels are hidden. */
 @media (orientation: landscape) {
     html.touch, html.touch body { height: 100%; overflow: hidden; }
 
@@ -513,7 +662,7 @@ html.touch .page {
         justify-content: center;
     }
 
-    html.touch .history-panel { display: none; }
+    html.touch .side-column { display: none; }
 }
 
 /* ---- Blazor error bar (kept minimal) ---- */

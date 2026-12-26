@@ -1,0 +1,183 @@
+@using MBRPN.Engine.Help
+@implements IDisposable
+@inject IJSRuntime Js
+
+@* Help beside the calculator. Idle, it is a searchable list; pointing at or pressing a key
+   shows what the key does; a topic opens as a walkthrough that follows the keys pressed. *@
+<aside class="side-panel help-panel" aria-label="Help">
+    <div class="panel-header">
+        <span class="panel-title">Help</span>
+        @if (Walk is not null || _key is not null)
+        {
+            <button type="button" class="panel-button" @onclick="BackAsync">All topics</button>
+        }
+    </div>
+    <div class="panel-body help-body" @key="View">
+        @if (Engine.Error is { } error)
+        {
+            <div class="help-error">
+                <b>Error @((int)error)</b> @KeyHelp.For(error) Press any key to clear it.
+            </div>
+        }
+        @if (Walk is { } walk)
+        {
+            <h3>@walk.Topic.Title</h3>
+            <p>@walk.Topic.Intro</p>
+            <ol class="help-steps">
+                @for (int i = 0; i < walk.Topic.Steps.Length; i++)
+                {
+                    int step = i;
+                    bool current = step == walk.Step;
+                    <li class="@(current ? "current" : step < walk.Step ? "done" : null)">
+                        <button type="button" title="Go to this step" aria-current="@(current ? "step" : null)"
+                                @onclick="() => GoToAsync(step)">
+                            <span class="step-number">@(step < walk.Step ? "✓" : step + 1)</span>
+                            <span class="step-text">@walk.Topic.Steps[step].Text</span>
+                            <KeyCaps Caps="walk.Caps(step)" Next="@(current ? walk.Cap : -1)" AnyNumber="true" />
+                        </button>
+                    </li>
+                }
+            </ol>
+            @if (walk.Finished)
+            {
+                <p class="help-finished">Done. <button type="button" class="panel-button" @onclick="() => GoToAsync(0)">Start again</button></p>
+            }
+            <h4>Example</h4>
+            <p>@walk.Topic.Example</p>
+            <div class="help-example">
+                @for (int i = 0; i < walk.Topic.Steps.Length; i++)
+                {
+                    <div>
+                        <KeyCaps Caps="walk.Caps(i)" />
+                        <span class="help-display">@walk.Topic.Steps[i].Display</span>
+                    </div>
+                }
+            </div>
+        }
+        else if (_key is { } id)
+        {
+            @foreach (var (label, kind, fn) in Functions(KeyboardMap.Get(id)).OrderByDescending(f => f.Kind == _shift))
+            {
+                var help = KeyHelp.For(fn);
+                <section class="help-fn @(kind == _shift ? "active" : null)">
+                    <h3><KeyCaps Caps="[new KeyCap(label, kind, [id])]" /> @help.Title</h3>
+                    <p>@help.Text</p>
+                    @foreach (var topic in TopicsFor(id, kind))
+                    {
+                        <button type="button" class="help-link" @onclick="() => OpenAsync(topic)">@topic.Title</button>
+                    }
+                </section>
+            }
+        }
+        else
+        {
+            <input class="help-search" type="search" placeholder="Search help" aria-label="Search help"
+                   value="@_query" @oninput="e => _query = e.Value?.ToString() ?? string.Empty"
+                   @onfocus="() => _searching = true" @onblur="() => _searching = false" />
+            var topics = HelpTopics.All.Where(t => Matches(t.Title, t.Intro, t.Example)).ToList();
+            var functions = _query.Trim().Length == 0 ? [] : KeyboardMap.Keys
+                .SelectMany(k => Functions(k).Select(f => (Key: k.Id, Function: f)))
+                .Where(x => !IsDigit(x.Function.Fn) && Matches(x.Function.Label, KeyHelp.For(x.Function.Fn).Title))
+                .ToList();
+            @if (_query.Trim().Length == 0)
+            {
+                <p class="help-hint">Point at or press a key to see what it does, or follow one of these step by step:</p>
+            }
+            else if (topics.Count + functions.Count == 0)
+            {
+                <p class="help-hint">Nothing found.</p>
+            }
+            @foreach (var topic in topics)
+            {
+                <button type="button" class="help-link" @onclick="() => OpenAsync(topic)">@topic.Title</button>
+            }
+            @foreach (var (key, function) in functions)
+            {
+                <button type="button" class="help-link" @onclick="() => { _key = key; _shift = function.Kind; }">
+                    <KeyCaps Caps="[new KeyCap(function.Label, function.Kind, [key])]" /> @KeyHelp.For(function.Fn).Title
+                </button>
+            }
+        }
+    </div>
+</aside>
+
+@code {
+    [Parameter, EditorRequired] public CalculatorEngine Engine { get; set; } = default!;
+    [Parameter] public Walkthrough? Walk { get; set; }
+    [Parameter] public EventCallback<Walkthrough?> WalkChanged { get; set; }
+
+    private KeyId? _key;
+    private KeyCapKind _shift = KeyCapKind.Plain;
+    private string _query = "";
+    private bool _searching;
+    private (Walkthrough?, int) _scrolledTo;
+
+    /// <summary>A new view gets a new element, which starts scrolled to the top.</summary>
+    private object View => (object?)Walk ?? (object?)_key ?? "topics";
+
+    protected override void OnInitialized() => Engine.Changed += StateHasChanged;
+    public void Dispose() => Engine.Changed -= StateHasChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var position = (Walk, Walk?.Step ?? 0);
+        if (position == _scrolledTo) return;
+        bool moved = Walk is not null && Walk == _scrolledTo.Item1;
+        _scrolledTo = position;
+        if (moved) await Js.InvokeVoidAsync("mbrpn.showHelpStep");
+    }
+
+    /// <summary>Shows a key that is pointed at or about to be pressed. A walkthrough stays open, and so
+    /// does a search unless a key is pressed.</summary>
+    public void ShowKey(KeyId key, bool pressed)
+    {
+        if (Walk is not null) return;
+        if (!pressed && _key is null && (_searching || _query.Length > 0)) return;
+        var annunciators = Engine.Display.Annunciators;
+        _key = key;
+        _shift = annunciators.HasFlag(Annunciators.F) ? KeyCapKind.F
+            : annunciators.HasFlag(Annunciators.G) ? KeyCapKind.G
+            : KeyCapKind.Plain;
+        StateHasChanged();
+    }
+
+    private Task OpenAsync(HelpTopic topic) => WalkChanged.InvokeAsync(new Walkthrough(topic));
+
+    private Task GoToAsync(int step)
+    {
+        Walk!.GoTo(step);
+        return WalkChanged.InvokeAsync(Walk);
+    }
+
+    private Task BackAsync()
+    {
+        _key = null;
+        return WalkChanged.InvokeAsync(null);
+    }
+
+    private bool Matches(params string[] texts) => _query.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .All(word => texts.Any(t => t.Contains(word, StringComparison.OrdinalIgnoreCase)));
+
+    private static bool IsDigit(Fn fn) => fn is >= Fn.Digit0 and <= Fn.Digit9 or Fn.Fix;
+
+    private static IEnumerable<(string Label, KeyCapKind Kind, Fn Fn)> Functions(KeyDef def)
+    {
+        yield return (def.PrimaryLabel, def.Id switch
+        {
+            KeyId.F => KeyCapKind.F,
+            KeyId.G => KeyCapKind.G,
+            _ => KeyCapKind.Plain,
+        }, def.Primary);
+        if (def.FShifted is { } f) yield return (def.FLabel ?? $"f {def.PrimaryLabel}", KeyCapKind.F, f);
+        if (def.GShifted is { } g) yield return (def.GLabel!, KeyCapKind.G, g);
+    }
+
+    /// <summary>The topics that use a function, unless so many do that the list says nothing.</summary>
+    private static IReadOnlyList<HelpTopic> TopicsFor(KeyId key, KeyCapKind kind)
+    {
+        var topics = HelpTopics.All.Where(t => t.Steps
+            .SelectMany(s => KeySequence.Parse(s.Keys))
+            .Any(c => c.Kind == kind && c.Keys[0] == key)).ToList();
+        return topics.Count <= 4 ? topics : [];
+    }
+}

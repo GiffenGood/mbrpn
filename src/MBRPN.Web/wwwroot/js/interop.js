@@ -123,12 +123,23 @@ window.mbrpn = {
         root.setProperty('--calc-scale', scale);
     },
 
+    // Scrolls the help panel, and nothing around it, to the current step of the walkthrough.
+    showHelpStep: function () {
+        const body = document.querySelector('.help-body');
+        const step = body.querySelector('.help-steps .current') || body.querySelector('.help-finished');
+        if (step) body.scrollTo({ top: step.offsetTop - body.clientHeight / 4, behavior: 'smooth' });
+    },
+
     save: function (key, value) { try { localStorage.setItem(key, value); } catch { } },
     load: function (key) { try { return localStorage.getItem(key); } catch { return null; } },
 };
 
 window.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest('input')) {   // the help search
+        if (e.key === 'Escape') e.target.blur();
+        return;
+    }
     const keyId = window.mbrpn._keyIds[e.key.toLowerCase()];
     if (!keyId) return;
     window.mbrpn._used = true;

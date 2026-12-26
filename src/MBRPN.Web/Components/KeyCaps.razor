@@ -1,0 +1,18 @@
+@using MBRPN.Engine.Help
+
+@* A keystroke listing: each key as a small cap in the color of its legend. *@
+<span class="caps">
+    @for (int i = 0; i < Caps.Count; i++)
+    {
+        var cap = Caps[i];
+        <kbd class="cap cap-@cap.Kind.ToString().ToLowerInvariant() @(i == Next ? "cap-next" : null)">@(AnyNumber && cap.Kind == KeyCapKind.Number ? "number" : cap.Text)</kbd>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<KeyCap> Caps { get; set; } = default!;
+    /// <summary>Index of the cap to point out.</summary>
+    [Parameter] public int Next { get; set; } = -1;
+    /// <summary>Asks for a number instead of showing the example's.</summary>
+    [Parameter] public bool AnyNumber { get; set; }
+}

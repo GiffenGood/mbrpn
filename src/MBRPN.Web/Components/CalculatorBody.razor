@@ -16,7 +16,7 @@
         <div class="key-grid">
             @foreach (var def in OrderedKeys)
             {
-                <CalcKey Def="def" OnPress="OnPress" />
+                <CalcKey Def="def" OnPress="OnPress" OnPoint="OnPoint" Next="def.Id == NextKey" />
             }
             <div class="clear-bracket"><span>CLEAR</span></div>
         </div>
@@ -33,6 +33,8 @@
 @code {
     [Parameter, EditorRequired] public DisplayState DisplayState { get; set; } = default!;
     [Parameter] public EventCallback<KeyId> OnPress { get; set; }
+    [Parameter] public Action<KeyId>? OnPoint { get; set; }
+    [Parameter] public KeyId? NextKey { get; set; }
 
     private static readonly IReadOnlyList<KeyDef> OrderedKeys =
         KeyboardMap.Keys.OrderBy(k => k.Row).ThenBy(k => k.Col).ToList();

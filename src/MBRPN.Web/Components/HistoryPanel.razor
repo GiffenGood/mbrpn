@@ -3,13 +3,13 @@
 
 @* Interaction history: newest first, each row replays its recorded operation against
    the calculator's current state. *@
-<aside class="history-panel">
-    <div class="history-header">
-        <span class="history-title">History</span>
-        <button type="button" class="history-clear" title="Clear history"
+<aside class="side-panel">
+    <div class="panel-header">
+        <span class="panel-title">History</span>
+        <button type="button" class="panel-button" title="Clear history"
                 @onclick="() => Engine.History.Clear()">Clear</button>
     </div>
-    <div class="history-list">
+    <div class="panel-body">
         @if (Engine.History.Entries.Count == 0)
         {
             <div class="history-empty">No operations yet</div>

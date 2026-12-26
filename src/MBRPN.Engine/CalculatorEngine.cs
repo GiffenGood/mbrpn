@@ -40,6 +40,8 @@ public sealed partial class CalculatorEngine
     public bool IsRunning { get; private set; }
     public bool ProgramMode => _prgmMode;
     public bool DmyMode => _dmyMode;
+    /// <summary>The error on the display, if any.</summary>
+    public CalcError? Error => _error;
 
     public event Action? Changed;
 

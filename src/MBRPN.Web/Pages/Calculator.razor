@@ -1,13 +1,17 @@
 @using MBRPN.Engine.State
 @using MBRPN.Engine.History
+@using MBRPN.Engine.Help
 @using MBRPN.Web.Services
 @inject IJSRuntime Js
 @implements IDisposable
 
 <div class="page">
     <div class="calc-and-history">
-        <CalculatorBody DisplayState="CurrentDisplay" OnPress="PressAsync" />
-        <HistoryPanel Engine="_engine" OnReplay="ReplayAsync" />
+        <CalculatorBody DisplayState="CurrentDisplay" OnPress="PressAsync" OnPoint="PointAt" NextKey="_walk?.NextKey" />
+        <div class="side-column">
+            <HelpPanel @ref="_help" Engine="_engine" @bind-Walk="_walk" />
+            <HistoryPanel Engine="_engine" OnReplay="ReplayAsync" />
+        </div>
     </div>
     <p class="hint">
         Keyboard: digits, <kbd>.</kbd> <kbd>Enter</kbd> <kbd>+</kbd> <kbd>−</kbd> <kbd>×</kbd> <kbd>÷</kbd>,
@@ -31,6 +35,8 @@
     private DotNetObjectReference<Calculator>? _selfRef;
     private System.Timers.Timer? _saveTimer;
     private bool _dirty;
+    private HelpPanel? _help;
+    private Walkthrough? _walk;
 
     // Synchronous on purpose: the first render must already show the restored state, or the
     // display would flash 0.00 between the shell's "Loading" and the saved value.
@@ -88,10 +94,16 @@
         StateHasChanged();
     }
 
+    private void PointAt(KeyId key) => _help?.ShowKey(key, pressed: false);
+
     private async Task PressAsync(KeyId key)
     {
+        _help?.ShowKey(key, pressed: true);
         bool wasRunning = _engine.IsRunning;
+        // In these states the key only ends the state and does nothing else.
+        bool consumed = wasRunning || _engine.IsOff || _engine.Error is not null;
         _engine.Press(key);
+        if (!consumed && _engine.Error is null) _walk?.Press(key);
         if (!wasRunning && _engine.IsRunning)
             await RunLoopAsync();
     }

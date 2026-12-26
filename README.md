@@ -64,9 +64,9 @@ The icons are drawn in `tools\icons\icon.svg`; after editing it, run
 | Project | What it is |
 |---|---|
 | `src\MBRPN.Engine` | UI-independent calculator engine. `CalculatorEngine.Press(KeyId)` in, `DisplayState` out; interaction history with structured replay. |
-| `src\MBRPN.Web` | Blazor WASM front end: dark-tech CSS faceplate, glowing SVG seven-segment display, history panel, keyboard mapping, localStorage continuous memory. |
+| `src\MBRPN.Web` | Blazor WASM front end: dark-tech CSS faceplate, glowing SVG seven-segment display, help and history panels, keyboard mapping, localStorage continuous memory. |
 | `tools\MBRPN.Shell` | Deploy step that renders the calculator into the published `index.html`. |
-| `tests\MBRPN.Engine.Tests` | xUnit suite (144 tests) driving the engine key-by-key and asserting on display text, using the handbook's worked examples, plus history recording/replay and rename-verification tests. |
+| `tests\MBRPN.Engine.Tests` | xUnit suite (177 tests) driving the engine key-by-key and asserting on display text, using the handbook's worked examples, plus history recording/replay, the examples and walkthroughs of the help, and rename-verification tests. |
 
 ## What's implemented
 
@@ -94,13 +94,18 @@ The icons are drawn in `tools\icons\icon.svg`; after editing it, run
   without losing anything.
 - **Key feedback** — keys glow on hover, sink when pressed (by mouse, touch or keyboard) and
   click. The click is synthesized with Web Audio.
-- **Interactive history** — the panel beside the calculator records meaningful
+- **Help** — the panel at the top right shows what a key does when you point at it or press it,
+  and explains errors. When idle it is a searchable list of topics. A topic opens as a
+  walkthrough that follows your keys, takes your own numbers, and marks the next key on the
+  calculator, with a worked example below it. The texts are in `src\MBRPN.Engine\Help`, and
+  the tests key in every example.
+- **Interactive history** — the panel below the help records meaningful
   operations (coalesced number entry + operation, e.g. `100 ENTER`, `25 +` with its
   result). Every entry is stored structurally as its logical key sequence; clicking one
   replays exactly that operation against the calculator's **current** state (no snapshot
   restore) and records itself as a new entry. Clear button empties it; history is
-  session-only. On narrow screens it moves below the calculator; in mobile-landscape
-  full-screen mode it is hidden.
+  session-only. On narrow screens both panels move below the calculator; in mobile-landscape
+  full-screen mode they are hidden.
 
 ## Keyboard shortcuts
 

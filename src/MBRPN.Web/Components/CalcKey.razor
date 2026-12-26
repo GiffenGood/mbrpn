@@ -2,7 +2,8 @@
    violet g-legend caption inside. *@
 <div class="key-cell @ExtraClass" style="@CellStyle">
     <div class="f-label">@(Def.FLabel ?? " ")</div>
-    <button type="button" class="key @KeyClass" data-key="@Def.Id" @onclick="() => OnPress.InvokeAsync(Def.Id)">
+    <button type="button" class="key @KeyClass" data-key="@Def.Id" data-next="@Next"
+            @onpointerenter="() => OnPoint?.Invoke(Def.Id)" @onclick="() => OnPress.InvokeAsync(Def.Id)">
         @if (Def.Id == KeyId.Enter)
         {
             <span class="key-primary enter-label">E<br />N<br />T<br />E<br />R</span>
@@ -18,6 +19,10 @@
 @code {
     [Parameter, EditorRequired] public KeyDef Def { get; set; } = default!;
     [Parameter] public EventCallback<KeyId> OnPress { get; set; }
+    /// <summary>The pointer is over the key. Not an EventCallback, so that the calculator is not redrawn.</summary>
+    [Parameter] public Action<KeyId>? OnPoint { get; set; }
+    /// <summary>The walkthrough in the help panel asks for this key.</summary>
+    [Parameter] public bool Next { get; set; }
 
     private string ExtraClass => Def.Id == KeyId.Enter ? "cell-enter" : "";
 
